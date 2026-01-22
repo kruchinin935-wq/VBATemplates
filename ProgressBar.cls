@@ -85,11 +85,11 @@ End Property
 '-------------------------------------------------------------------------------
 ' Возвращает текущий прогресс в процентах
 '-------------------------------------------------------------------------------
-Public Property Get PercentComplete() As Double
+Public Property Get percentComplete() As Double
     If m_maxValue = 0 Then
-        PercentComplete = 0
+        percentComplete = 0
     Else
-        PercentComplete = (m_currentValue / m_maxValue) * 100
+        percentComplete = (m_currentValue / m_maxValue) * 100
     End If
 End Property
 
@@ -116,7 +116,7 @@ Private Sub Render()
     statusText = progressBar
     
     If m_showPercent Then
-        statusText = statusText & " " & Format(PercentComplete, "0") & "%"
+        statusText = statusText & " " & Format(percentComplete, "0") & "%"
     End If
     
     If m_showETA And m_currentValue > 0 Then

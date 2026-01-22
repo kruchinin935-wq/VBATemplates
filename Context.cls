@@ -306,7 +306,7 @@ Private Function GetListObject(ByVal sheetName As String) As ListObject
     Set ws = ThisWorkbook.sheets(sheetName)
     
     If Not ws Is Nothing Then
-        If ws.ListObjects.Count > 0 Then
+        If ws.ListObjects.count > 0 Then
             Set GetListObject = ws.ListObjects(1)
         End If
     End If

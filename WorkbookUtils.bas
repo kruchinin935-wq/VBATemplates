@@ -45,7 +45,7 @@ Public Function AddSheetLast(ByVal wb As Workbook, _
     If wb Is Nothing Then Exit Function
     
     Dim newSheet As Worksheet
-    Set newSheet = wb.sheets.Add(After:=wb.sheets(wb.sheets.Count))
+    Set newSheet = wb.sheets.Add(After:=wb.sheets(wb.sheets.count))
     
     If Len(sheetName) > 0 Then
         On Error Resume Next

@@ -75,7 +75,7 @@ Public Sub CopyHeader(ByVal lo As ListObject, _
     Set header = lo.HeaderRowRange
     
     Dim headerSize As Long
-    headerSize = header.Columns.Count - skipColumns
+    headerSize = header.Columns.count - skipColumns
     
     If headerSize <= 0 Then Exit Sub
     
@@ -118,7 +118,7 @@ Public Sub ResizeTable(ByVal lo As ListObject, ByVal newRowCount As Long)
     startCol = lo.Range.column
     
     Dim endCol As Long
-    endCol = startCol + lo.ListColumns.Count - 1
+    endCol = startCol + lo.ListColumns.count - 1
     
     Dim newRange As Range
     Set newRange = ws.Range( _
@@ -149,7 +149,7 @@ Public Function AddRow(ByVal lo As ListObject, _
     
     Dim i As Long
     Dim colCount As Long
-    colCount = lo.ListColumns.Count
+    colCount = lo.ListColumns.count
     
     If IsArray(values) Then
         For i = LBound(values) To Application.Min(UBound(values), colCount - 1)
@@ -239,7 +239,7 @@ Public Function GetCellValue(ByVal lo As ListObject, _
         Exit Function
     End If
     
-    If rowIndex < 1 Or rowIndex > lo.ListRows.Count Then
+    If rowIndex < 1 Or rowIndex > lo.ListRows.count Then
         GetCellValue = Empty
         Exit Function
     End If

@@ -29,14 +29,16 @@ Public Sub GenerateForms()
         
         If Not tmplSettings.IsActive Then GoTo NextTemplate
         
-        progress.Initialize tmplSettings.Customers.Rows.Count, _
+        If tmplSettings.filePath Like "*Шаблон*ОХ*" Then GoTo NextTemplate
+        
+        progress.Initialize tmplSettings.Customers.Rows.count, _
             "Шаблон в строке #" & templateRow.row
         
         Dim customer As Range
         For Each customer In tmplSettings.Customers.Rows
             
             If customer.row > Constants.DEBUG_CUSTOMERS_LIMIT Then Exit For
-            
+            Debug.Print customer.Cells(customer.row, 2).value
             ' Пропускаем заголовок
             If customer.row > 1 Then
                 ProcessCustomer ctx, tmplSettings, templateMgr.GetWorkbook(tmplSettings), customer
@@ -345,14 +347,14 @@ Private Function WriteReceiversData(ByVal ctx As Context, _
         
         If Not sourceData Is Nothing Then
             RangeUtils.CopyValues sourceData, wsReceivers.Cells(rowIdx, 1)
-            rowIdx = rowIdx + sourceData.Rows.Count
+            rowIdx = rowIdx + sourceData.Rows.count
         End If
     Next cluster
     
     ' Изменяем размер таблицы
     If rowIdx = 2 Then rowIdx = 3
     loReceivers.Resize Range(wsReceivers.Cells(1, 1), _
-                            wsReceivers.Cells(rowIdx - 1, loReceivers.ListColumns.Count))
+                            wsReceivers.Cells(rowIdx - 1, loReceivers.ListColumns.count))
     
     Set WriteReceiversData = loReceivers
     Exit Function
@@ -388,14 +390,14 @@ Private Sub WriteFeedersData(ByVal ctx As Context, _
         
         If Not sourceData Is Nothing Then
             RangeUtils.CopyValues sourceData, wsFeeders.Cells(rowIdx, 1)
-            rowIdx = rowIdx + sourceData.Rows.Count
+            rowIdx = rowIdx + sourceData.Rows.count
         End If
     Next receiver
     
     ' Изменяем размер и сортируем
     If rowIdx = 2 Then rowIdx = 3
     loFeeders.Resize Range(wsFeeders.Cells(1, 1), _
-                          wsFeeders.Cells(rowIdx - 1, loFeeders.ListColumns.Count))
+                          wsFeeders.Cells(rowIdx - 1, loFeeders.ListColumns.count))
     
     ListObjectUtils.SortByColumn loFeeders, loFeeders.ListColumns(1).Name, True
     Exit Sub
@@ -416,7 +418,7 @@ Public Sub TrimAllData()
     stateManager.DisableApplicationFeatures
     
     Dim progress As New progressBar
-    progress.Initialize ActiveWorkbook.sheets.Count, "Очистка данных"
+    progress.Initialize ActiveWorkbook.sheets.count, "Очистка данных"
     
     Dim ws As Worksheet
     For Each ws In ActiveWorkbook.sheets

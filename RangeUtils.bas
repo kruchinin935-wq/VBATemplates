@@ -15,7 +15,7 @@ Public Sub CopyValues(ByVal source As Range, ByVal destination As Range)
     If source Is Nothing Then Exit Sub
     If destination Is Nothing Then Exit Sub
     
-    destination.Resize(source.Rows.Count, source.Columns.Count).value = source.value
+    destination.Resize(source.Rows.count, source.Columns.count).value = source.value
 End Sub
 
 '-------------------------------------------------------------------------------
@@ -81,7 +81,7 @@ Public Function GetLastRow(ByVal ws As Worksheet, _
         col = ws.Range(CStr(column) & "1").column
     End If
     
-    GetLastRow = ws.Cells(ws.Rows.Count, col).End(xlUp).row
+    GetLastRow = ws.Cells(ws.Rows.count, col).End(xlUp).row
     
     If Err.Number <> 0 Then GetLastRow = 1
     
@@ -99,7 +99,7 @@ Public Function GetLastColumn(ByVal ws As Worksheet, _
     
     On Error Resume Next
     
-    GetLastColumn = ws.Cells(row, ws.Columns.Count).End(xlToLeft).column
+    GetLastColumn = ws.Cells(row, ws.Columns.count).End(xlToLeft).column
     
     If Err.Number <> 0 Then GetLastColumn = 1
     

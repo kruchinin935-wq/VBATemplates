@@ -76,7 +76,7 @@ Sub DeleteAllVBAModules()
     Set vbProj = ThisWorkbook.VBProject
     
     ' ѕроходим по всем компонентам в обратном пор€дке (дл€ безопасного удалени€)
-    For i = vbProj.VBComponents.Count To 1 Step -1
+    For i = vbProj.VBComponents.count To 1 Step -1
     
 
         

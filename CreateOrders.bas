@@ -2,10 +2,9 @@ Attribute VB_Name = "CreateOrders"
 Option Explicit
 
 ' ================================================================
-' МОДУЛЬ: CreateOrders_Refactored
+' МОДУЛЬ: CreateOrders
 ' ОПИСАНИЕ: Автоматизация генерации заявок из Excel
-' ВЕРСИЯ: 2.0
-' ДАТА: 2024
+' ВЕРСИЯ: 3.0 (с улучшенным прогресс-баром)
 ' ================================================================
 
 ' -------------------- КОНСТАНТЫ --------------------
@@ -29,9 +28,13 @@ Private Const RECIPIENT_START_ROW As Long = 3
 Private Const SEARCH_COLUMN_CUSTOMER As String = "U:U"
 Private Const SEARCH_COLUMN_SENDER As String = "B:B"
 
+' Константы прогресс-бара
+Private Const PROGRESS_BAR_LENGTH As Long = 40
+Private Const PROGRESS_CHAR_FILLED As Long = &H25A0   ' ¦
+Private Const PROGRESS_CHAR_EMPTY As Long = &H25A1    ' ?
+
 ' -------------------- ТИПЫ ДАННЫХ --------------------
 
-' Структура для хранения ссылок на листы
 Private Type WorksheetRefs
     CommonData As Worksheet
     Customers As Worksheet
@@ -39,7 +42,6 @@ Private Type WorksheetRefs
     Senders As Worksheet
 End Type
 
-' Структура для хранения данных заказчика
 Private Type CustomerInfo
     Code As String
     Name As String
@@ -58,16 +60,157 @@ Private Type CustomerInfo
     Currency As String
 End Type
 
+' Структура прогресс-бара
+Private Type ProgressState
+    CurrentValue As Long
+    maxValue As Long
+    caption As String
+    StartTime As Double
+    showETA As Boolean
+End Type
+
+' Глобальная переменная прогресс-бара
+Private m_Progress As ProgressState
+
+' -------------------- ПРОГРЕСС-БАР --------------------
+
+'''
+''' Инициализация прогресс-бара
+'''
+Private Sub InitProgress(ByVal maxValue As Long, _
+                         Optional ByVal caption As String = "", _
+                         Optional ByVal showETA As Boolean = True)
+    
+    With m_Progress
+        .maxValue = IIf(maxValue > 0, maxValue, 1)
+        .CurrentValue = 0
+        .caption = caption
+        .StartTime = Timer
+        .showETA = showETA
+    End With
+    
+    RenderProgress
+End Sub
+
+'''
+''' Увеличение счётчика прогресс-бара
+'''
+Private Sub IncrementProgress(Optional ByVal stepValue As Long = 1)
+    m_Progress.CurrentValue = m_Progress.CurrentValue + stepValue
+    
+    If m_Progress.CurrentValue > m_Progress.maxValue Then
+        m_Progress.CurrentValue = m_Progress.maxValue
+    End If
+    
+    RenderProgress
+End Sub
+
+'''
+''' Обновление подписи прогресс-бара
+'''
+Private Sub UpdateProgressCaption(ByVal caption As String)
+    m_Progress.caption = caption
+    RenderProgress
+End Sub
+
+'''
+''' Отрисовка прогресс-бара в строке состояния
+'''
+Private Sub RenderProgress()
+    Dim filledCount As Long
+    Dim emptyCount As Long
+    Dim progressBar As String
+    Dim statusText As String
+    Dim percentComplete As Double
+    
+    If m_Progress.maxValue > 0 Then
+        percentComplete = (m_Progress.CurrentValue / m_Progress.maxValue) * 100
+        filledCount = CLng((PROGRESS_BAR_LENGTH * m_Progress.CurrentValue) / m_Progress.maxValue)
+    Else
+        percentComplete = 0
+        filledCount = 0
+    End If
+    
+    emptyCount = PROGRESS_BAR_LENGTH - filledCount
+    
+    ' Формируем визуальную полосу
+    progressBar = String(filledCount, ChrW(PROGRESS_CHAR_FILLED)) & _
+                  String(emptyCount, ChrW(PROGRESS_CHAR_EMPTY))
+    
+    ' Базовый текст
+    statusText = progressBar & " " & Format(percentComplete, "0") & "%" & _
+                 " (" & m_Progress.CurrentValue & "/" & m_Progress.maxValue & ")"
+    
+    ' Добавляем ETA если включено и есть прогресс
+    If m_Progress.showETA And m_Progress.CurrentValue > 0 Then
+        statusText = statusText & " ETA: " & CalculateETA()
+    End If
+    
+    ' Добавляем подпись
+    If Len(m_Progress.caption) > 0 Then
+        statusText = statusText & " | " & m_Progress.caption
+    End If
+    
+    Application.StatusBar = statusText
+End Sub
+
+'''
+''' Расчёт оставшегося времени
+'''
+Private Function CalculateETA() As String
+    Dim elapsedSeconds As Double
+    Dim remainingSeconds As Double
+    Dim remainingItems As Long
+    
+    elapsedSeconds = Timer - m_Progress.StartTime
+    remainingItems = m_Progress.maxValue - m_Progress.CurrentValue
+    
+    If m_Progress.CurrentValue > 0 And remainingItems > 0 Then
+        remainingSeconds = (elapsedSeconds / m_Progress.CurrentValue) * remainingItems
+    Else
+        remainingSeconds = 0
+    End If
+    
+    ' Форматируем время
+    If remainingSeconds < 60 Then
+        CalculateETA = Format(remainingSeconds, "0") & " сек"
+    ElseIf remainingSeconds < 3600 Then
+        CalculateETA = Format(remainingSeconds \ 60, "0") & " мин " & _
+                       Format(remainingSeconds Mod 60, "0") & " сек"
+    Else
+        CalculateETA = Format(remainingSeconds \ 3600, "0") & " ч " & _
+                       Format((remainingSeconds Mod 3600) \ 60, "0") & " мин"
+    End If
+End Function
+
+'''
+''' Завершение прогресс-бара
+'''
+Private Sub CompleteProgress(Optional ByVal message As String = "Готово!")
+    m_Progress.CurrentValue = m_Progress.maxValue
+    m_Progress.caption = message
+    RenderProgress
+    DoEvents
+End Sub
+
+'''
+''' Сброс прогресс-бара
+'''
+Private Sub ResetProgress()
+    m_Progress.CurrentValue = 0
+    m_Progress.maxValue = 0
+    m_Progress.caption = ""
+    Application.StatusBar = False
+End Sub
+
 ' -------------------- ГЛАВНАЯ ПРОЦЕДУРА --------------------
 
 '''
 ''' Главная процедура генерации заявок
-''' Обрабатывает все активные заявки в таблице
 '''
 Public Sub ГенерацияЗаявок()
     On Error GoTo ErrorHandler
     
-    ' Отключаем обновление экрана для ускорения работы
     Call OptimizeExcelSettings(True)
     
     Dim wbMain As Workbook
@@ -93,6 +236,7 @@ Public Sub ГенерацияЗаявок()
     MsgBox "Генерация заявок завершена успешно!", vbInformation, "Готово"
     
 CleanExit:
+    ResetProgress
     Call OptimizeExcelSettings(False)
     Exit Sub
     
@@ -116,26 +260,66 @@ End Sub
 Private Sub ProcessAllRequests(wsCommon As Worksheet)
     Dim currentRow As Long
     Dim totalProcessed As Long
+    Dim totalRequests As Long
+    
+    ' Подсчитываем общее количество заявок для прогресс-бара
+    totalRequests = CountActiveRequests(wsCommon)
+    
+    If totalRequests = 0 Then
+        MsgBox "Не найдено активных заявок для обработки!", vbInformation, "Информация"
+        Exit Sub
+    End If
+    
+    ' Инициализируем прогресс-бар
+    InitProgress totalRequests, "Подготовка...", True
     
     currentRow = DATA_START_ROW
     totalProcessed = 0
     
     ' Цикл по всем строкам с данными
     Do While Not IsEmptyCell(wsCommon.Cells(currentRow, 1))
+        
         ' Проверяем флаг обработки (колонка 1 = 1)
         If wsCommon.Cells(currentRow, 1).value = 1 And _
            wsCommon.Cells(currentRow, 2).value Like "*Шаблон*ОХ*" Then
-        Debug.Print wsCommon.Cells(currentRow, 2).value
-        
+           
+            UpdateProgressCaption "Обработка строки " & currentRow
+            Debug.Print wsCommon.Cells(currentRow, 2).value
+            
             If ProcessSingleRequest(wsCommon, currentRow) Then
                 totalProcessed = totalProcessed + 1
             End If
+            
+            IncrementProgress
+        End If
+        
+        currentRow = currentRow + 1
+    Loop
+    
+    CompleteProgress "Обработано заявок: " & totalProcessed
+    Debug.Print "Обработано заявок: " & totalProcessed
+End Sub
+
+'''
+''' Подсчитывает количество активных заявок
+'''
+Private Function CountActiveRequests(wsCommon As Worksheet) As Long
+    Dim currentRow As Long
+    Dim count As Long
+    
+    currentRow = DATA_START_ROW
+    count = 0
+    
+    Do While Not IsEmptyCell(wsCommon.Cells(currentRow, 1))
+        If wsCommon.Cells(currentRow, 1).value = 1 And _
+           wsCommon.Cells(currentRow, 2).value Like "*Шаблон*ОХ*" Then
+            count = count + 1
         End If
         currentRow = currentRow + 1
     Loop
     
-    Debug.Print "Обработано заявок: " & totalProcessed
-End Sub
+    CountActiveRequests = count
+End Function
 
 '''
 ''' Обрабатывает одну заявку
@@ -162,11 +346,22 @@ Private Function ProcessSingleRequest(wsCommon As Worksheet, requestRow As Long)
         Exit Function
     End If
     
+    ' Подсчитываем клиентов для вложенного прогресса
+    Dim customerCount As Long
+    customerCount = CountCustomers(sheets.Customers)
+    
     ' Обрабатываем всех заказчиков
     Dim customerRow As Long
+    Dim customerNum As Long
     customerRow = CUSTOMER_START_ROW
+    customerNum = 0
     
     Do While Not IsEmptyCell(sheets.Customers.Cells(customerRow, 1))
+        customerNum = customerNum + 1
+        
+        ' Обновляем подпись прогресс-бара с деталями
+        UpdateProgressCaption "Строка " & requestRow & " | Клиент " & customerNum & "/" & customerCount
+        
         Call ProcessCustomerOrder(sheets, requestRow, customerRow)
         customerRow = customerRow + 1
     Loop
@@ -177,6 +372,24 @@ Private Function ProcessSingleRequest(wsCommon As Worksheet, requestRow As Long)
 ErrorHandler:
     Debug.Print "Ошибка обработки заявки в строке " & requestRow & ": " & Err.Description
     ProcessSingleRequest = False
+End Function
+
+'''
+''' Подсчитывает количество клиентов
+'''
+Private Function CountCustomers(wsCustomers As Worksheet) As Long
+    Dim row As Long
+    Dim count As Long
+    
+    row = CUSTOMER_START_ROW
+    count = 0
+    
+    Do While Not IsEmptyCell(wsCustomers.Cells(row, 1))
+        count = count + 1
+        row = row + 1
+    Loop
+    
+    CountCustomers = count
 End Function
 
 ' -------------------- ОБРАБОТКА ДАННЫХ ЗАКАЗЧИКА --------------------
@@ -231,7 +444,6 @@ Private Sub FillOrderData(wbOrder As Workbook, sheets As WorksheetRefs, _
     
     ' Заполняем отправителей
     Call FillSendersData(wbOrder, sheets.Senders, sheets.Customers, customerRow)
-    
 End Sub
 
 '''
@@ -245,7 +457,7 @@ Private Sub FillCustomerData(wbOrder As Workbook, wsCustomers As Worksheet, _
     
     If wsCustomerData Is Nothing Then Exit Sub
     
-    ' Создаем объект с данными заказчика для лучшей читаемости
+    ' Создаём объект с данными заказчика
     Dim customer As CustomerInfo
     With customer
         .Code = SafeCellValue(wsCustomers.Cells(customerRow, 1))
@@ -293,8 +505,8 @@ Private Sub FillCustomerData(wbOrder As Workbook, wsCustomers As Worksheet, _
         ' Даты
         Dim orderDate As Date
         orderDate = SafeDateValue(wsCommon.Cells(2, 3))
-        .Cells(9, 5).value = orderDate  ' Дата цены
-        .Cells(10, 5).value = orderDate ' Дата поставки
+        .Cells(9, 5).value = orderDate
+        .Cells(10, 5).value = orderDate
         
         ' Форматирование дат
         .Range("E9:E10").NumberFormat = "dd.mm.yyyy"
@@ -319,7 +531,7 @@ Private Sub FillRecipientsData(wbOrder As Workbook, wsRecipients As Worksheet, _
     Dim foundCells As Collection
     Set foundCells = FindAllCells(wsRecipients, SEARCH_COLUMN_CUSTOMER, customerCode)
     
-    If foundCells.Count = 0 Then Exit Sub
+    If foundCells.count = 0 Then Exit Sub
     
     ' Заполняем данные грузополучателей
     Dim writeRow As Long
@@ -329,24 +541,24 @@ Private Sub FillRecipientsData(wbOrder As Workbook, wsRecipients As Worksheet, _
     
     For Each cell In foundCells
         With wsRecipientsData
-            .Cells(writeRow, 1).value = SafeCellValue(wsRecipients.Cells(cell.row, 7))   ' Код
-            .Cells(writeRow, 2).value = SafeCellValue(wsRecipients.Cells(cell.row, 8))   ' Наименование
-            .Cells(writeRow, 3).value = SafeCellValue(wsRecipients.Cells(cell.row, 9))   ' Наименование полное
-            .Cells(writeRow, 4).value = SafeCellValue(wsRecipients.Cells(cell.row, 10))  ' Адрес
-            .Cells(writeRow, 5).value = SafeCellValue(wsRecipients.Cells(cell.row, 11))  ' Код МПС
-            .Cells(writeRow, 6).value = SafeCellValue(wsRecipients.Cells(cell.row, 13))  ' ОКПО
-            .Cells(writeRow, 7).value = SafeCellValue(wsRecipients.Cells(cell.row, 15))  ' Станция
-            .Cells(writeRow, 8).value = SafeCellValue(wsRecipients.Cells(cell.row, 14))  ' Код станции
-            .Cells(writeRow, 9).value = SafeCellValue(wsRecipients.Cells(cell.row, 18))  ' Область
-            .Cells(writeRow, 10).value = SafeCellValue(wsRecipients.Cells(cell.row, 16)) ' ЖД
+            .Cells(writeRow, 1).value = SafeCellValue(wsRecipients.Cells(cell.row, 7))
+            .Cells(writeRow, 2).value = SafeCellValue(wsRecipients.Cells(cell.row, 8))
+            .Cells(writeRow, 3).value = SafeCellValue(wsRecipients.Cells(cell.row, 9))
+            .Cells(writeRow, 4).value = SafeCellValue(wsRecipients.Cells(cell.row, 10))
+            .Cells(writeRow, 5).value = SafeCellValue(wsRecipients.Cells(cell.row, 11))
+            .Cells(writeRow, 6).value = SafeCellValue(wsRecipients.Cells(cell.row, 13))
+            .Cells(writeRow, 7).value = SafeCellValue(wsRecipients.Cells(cell.row, 15))
+            .Cells(writeRow, 8).value = SafeCellValue(wsRecipients.Cells(cell.row, 14))
+            .Cells(writeRow, 9).value = SafeCellValue(wsRecipients.Cells(cell.row, 18))
+            .Cells(writeRow, 10).value = SafeCellValue(wsRecipients.Cells(cell.row, 16))
             
             ' Формируем составной ключ
             Dim compositeKey As String
             compositeKey = CStr(.Cells(writeRow, 2).value) & "#" & CStr(.Cells(writeRow, 1).value)
             .Cells(writeRow, 11).value = compositeKey
             
-            .Cells(writeRow, 12).value = SafeCellValue(wsRecipients.Cells(cell.row, 25)) ' Класс
-            .Cells(writeRow, 13).value = SafeCellValue(wsRecipients.Cells(cell.row, 28)) ' Страна
+            .Cells(writeRow, 12).value = SafeCellValue(wsRecipients.Cells(cell.row, 25))
+            .Cells(writeRow, 13).value = SafeCellValue(wsRecipients.Cells(cell.row, 28))
         End With
         
         writeRow = writeRow + 1
@@ -371,7 +583,7 @@ Private Sub FillSendersData(wbOrder As Workbook, wsSenders As Worksheet, _
     Dim foundCells As Collection
     Set foundCells = FindAllCells(wsSenders, SEARCH_COLUMN_SENDER, customerCode)
     
-    If foundCells.Count = 0 Then Exit Sub
+    If foundCells.count = 0 Then Exit Sub
     
     ' Заполняем коды отправителей
     Dim writeRow As Long
@@ -401,7 +613,7 @@ Private Sub SaveAndCloseOrder(wbOrder As Workbook, sheets As WorksheetRefs, _
     Dim fileName As String
     fileName = GenerateFileName(sheets, requestRow, customerRow)
     
-    ' Создаем папку если необходимо
+    ' Создаём папку если необходимо
     Dim folderPath As String
     folderPath = GetFolderFromPath(fileName)
     
@@ -470,20 +682,29 @@ Private Function GenerateFileName(sheets As WorksheetRefs, _
     Dim customerName As String
     Dim contractNumber As String
     
-    ' Получаем компоненты имени файла
     basePath = SafeCellValue(sheets.CommonData.Cells(3, 3))
     subFolder = SafeCellValue(sheets.CommonData.Cells(requestRow, 3))
+        ' Убираем \ на конце basePath если есть
+    If Right(basePath, 1) = "\" Then
+        basePath = Left(basePath, Len(basePath) - 1)
+    End If
     
-    ' Форматируем месяц
+    ' Убираем \ в начале subFolder если есть
+    If Left(subFolder, 1) = "\" Then
+        subFolder = Mid(subFolder, 2)
+    End If
+    ' Убираем \ на конце subFolder если есть
+    If Right(subFolder, 1) = "\" Then
+        basePath = Left(subFolder, Len(subFolder) - 1)
+    End If
+    
     Dim orderDate As Date
     orderDate = SafeDateValue(sheets.CommonData.Cells(2, 3))
     monthName = Format(orderDate, "mmmm yyyy")
     
-    ' Получаем данные заказчика
     customerName = SafeCellValue(sheets.Customers.Cells(customerRow, 2))
     contractNumber = SafeCellValue(sheets.Customers.Cells(customerRow, 11))
     
-    ' Формируем полный путь
     GenerateFileName = basePath & "\" & subFolder & "\Заявка на " & monthName & " " & _
                       customerName & " " & contractNumber & ".xlsx"
 End Function
@@ -491,7 +712,7 @@ End Function
 ' -------------------- ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ --------------------
 
 '''
-''' Оптимизирует настройки Excel для ускорения работы
+''' Оптимизирует настройки Excel
 '''
 Private Sub OptimizeExcelSettings(optimize As Boolean)
     With Application
@@ -605,7 +826,7 @@ End Function
 '''
 Private Function GetLastRow(ws As Worksheet, column As Long) As Long
     On Error Resume Next
-    GetLastRow = ws.Cells(ws.Rows.Count, column).End(xlUp).row
+    GetLastRow = ws.Cells(ws.Rows.count, column).End(xlUp).row
     If GetLastRow < 1 Then GetLastRow = 1
     On Error GoTo 0
 End Function
@@ -621,7 +842,7 @@ Private Function GetFolderFromPath(fullPath As String) As String
 End Function
 
 '''
-''' Создает структуру папок по указанному пути
+''' Создаёт структуру папок по указанному пути
 '''
 Private Function CreateFolderStructure(folderPath As String) As Boolean
     On Error GoTo ErrorHandler
@@ -629,27 +850,21 @@ Private Function CreateFolderStructure(folderPath As String) As Boolean
     Dim fso As Object
     Set fso = CreateObject("Scripting.FileSystemObject")
     
-    ' Если папка уже существует - выходим
     If fso.FolderExists(folderPath) Then
         CreateFolderStructure = True
         Set fso = Nothing
         Exit Function
     End If
     
-    ' Нормализуем путь
     folderPath = Replace(folderPath, "/", "\")
     
-    ' Создаем папки рекурсивно
     Dim pathParts As Variant
     Dim currentPath As String
     Dim i As Integer
     
     pathParts = Split(folderPath, "\")
-    
-    ' Начинаем с диска (C:, D: и т.д.)
     currentPath = pathParts(0)
     
-    ' Создаем каждую папку в пути
     For i = 1 To UBound(pathParts)
         currentPath = currentPath & "\" & pathParts(i)
         
@@ -667,28 +882,9 @@ ErrorHandler:
     Set fso = Nothing
 End Function
 
-' -------------------- ДОПОЛНИТЕЛЬНЫЕ УТИЛИТЫ --------------------
-
 '''
-''' Логирует сообщение в Immediate Window с временной меткой
+''' Логирует сообщение с временной меткой
 '''
 Private Sub LogMessage(message As String)
     Debug.Print Format(Now, "yyyy-mm-dd hh:mm:ss") & " | " & message
 End Sub
-
-'''
-''' Показывает прогресс выполнения в статус-баре
-'''
-Private Sub ShowProgress(current As Long, total As Long, Optional prefix As String = "Обработка")
-    Application.StatusBar = prefix & ": " & current & " из " & total & _
-                           " (" & Format(current / total * 100, "0") & "%)"
-End Sub
-
-'''
-''' Очищает статус-бар
-'''
-Private Sub ClearProgress()
-    Application.StatusBar = False
-End Sub
-
-

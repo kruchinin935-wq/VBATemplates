@@ -36,7 +36,7 @@ Public Sub Bind(ByVal source As Range)
     End If
     
     Set m_sourceRange = source
-    m_columnCount = source.Columns.Count
+    m_columnCount = source.Columns.count
     
     BuildIndex
     m_isBound = True
@@ -95,7 +95,7 @@ Public Property Get GroupCount() As Long
     If m_groupIndex Is Nothing Then
         GroupCount = 0
     Else
-        GroupCount = m_groupIndex.Count
+        GroupCount = m_groupIndex.count
     End If
 End Property
 
@@ -118,7 +118,7 @@ Private Sub BuildIndex()
     Set m_groupIndex = New Scripting.Dictionary
     
     If m_sourceRange Is Nothing Then Exit Sub
-    If m_sourceRange.Rows.Count = 0 Then Exit Sub
+    If m_sourceRange.Rows.count = 0 Then Exit Sub
     
     Dim keyValues As Variant
     keyValues = m_sourceRange.Columns(1).Value2
