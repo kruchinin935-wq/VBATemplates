@@ -2,94 +2,56 @@ Attribute VB_Name = "Constants"
 Option Explicit
 
 '===============================================================================
-' РњРћР”РЈР›Р¬: Constants
-' РћРїРёСЃР°РЅРёРµ: Р¦РµРЅС‚СЂР°Р»РёР·РѕРІР°РЅРЅРѕРµ С…СЂР°РЅРµРЅРёРµ РІСЃРµС… РєРѕРЅСЃС‚Р°РЅС‚ РїСЂРѕРµРєС‚Р°
-' Р’РµСЂСЃРёСЏ: 2.0
+' МОДУЛЬ: Constants
+' Описание: Централизованное хранение всех констант проекта
 '===============================================================================
 
-' ============================================================================
-' РРњР•РќРђ Р›РРЎРўРћР’
-' ============================================================================
-Public Const WS_RECEIVERS As String = "Р“СЂСѓР·РѕРїРѕР»СѓС‡Р°С‚РµР»Рё"
-Public Const WS_FEEDERS As String = "РџРѕРґСЉРµР·РґРЅС‹Рµ РїСѓС‚Рё"
-Public Const WS_ORDER As String = "РџРѕР·РёС†РёРё Р·Р°СЏРІРєРё"
-Public Const WS_TEMPLATES As String = "РЁР°Р±Р»РѕРЅС‹"
-Public Const WS_CUSTOMER As String = "Р”Р°РЅРЅС‹Рµ Р·Р°РєР°Р·С‡РёРєР°"
-Public Const WS_SAFEKEEPING As String = "РћС‚РїСЂР°РІРёС‚РµР»РёРћРҐ"
+' --- Имена листов ---
+Public Const WS_RECEIVERS As String = "Грузополучатели"
+Public Const WS_FEEDERS As String = "Подъездные пути"
+Public Const WS_ORDER As String = "Позиции заявки"
+Public Const WS_TEMPLATES As String = "Шаблоны"
+Public Const WS_CUSTOMER As String = "Данные заказчика"
+Public Const WS_SAFEKEEPING As String = "ОтправителиОХ"
 
-' ============================================================================
-' РљРћРњРџРђРќРР-РџР РћРР—Р’РћР”РРўР•Р›Р
-' ============================================================================
-Public Const WS_PRODUCTS_NTMK As String = "РќРўРњРљ"
-Public Const WS_PRODUCTS_NKMK As String = "РќРљРњРљ"
-Public Const WS_PRODUCTS_ZCMK As String = "Р—РЎРњРљ"
+' --- Компании-производители ---
+Public Const WS_PRODUCTS_NTMK As String = "НТМК"
+Public Const WS_PRODUCTS_NKMK As String = "НКМК"
+Public Const WS_PRODUCTS_ZCMK As String = "ЗСМК"
 
-' ============================================================================
-' РљРћР›РћРќРљР Р”Р›РЇ РџР РћР”РЈРљРўРћР’
-' ============================================================================
+' --- Колонки для продуктов ---
 Public Const LAST_COLUMN_NTMK As String = "K"
 Public Const LAST_COLUMN_NKMK As String = "I"
 Public Const LAST_COLUMN_ZCMK As String = "M"
 Public Const OFFSET_COLUMN As Long = 10
 
-' ============================================================================
-' РРњР•РќРћР’РђРќРќР«Р• Р”РРђРџРђР—РћРќР« Р РўРђР‘Р›РР¦Р«
-' ============================================================================
-Public Const TBL_RECEIVERS As String = "Р“Рџ_РґР»СЏ_Р·Р°СЏРІРєРё"
+' --- Именованные диапазоны и таблицы ---
+Public Const TBL_RECEIVERS As String = "ГП_для_заявки"
 Public Const TBL_FEEDERS As String = ""
-Public Const LS_RECEIVERS As String = "РўР“СЂСѓР·РѕРїРѕР»СѓС‡Р°С‚РµР»СЊ"
-Public Const LS_RECEIVERS_ID As String = "РРґРµРЅС‚РёС„РёРєР°С‚РѕСЂ"
-Public Const LS_FEEDERS As String = "РўРџРѕРґСЉРµР·РґРЅС‹РµРџСѓС‚Рё"
-Public Const RANGE_SETTINGS As String = "РќР°СЃС‚СЂРѕР№РєРё"
+Public Const LS_RECEIVERS As String = "ТГрузополучатель"
+Public Const LS_RECEIVERS_ID As String = "Идентификатор"
+Public Const LS_FEEDERS As String = "ТПодъездныеПути"
+Public Const RANGE_SETTINGS As String = "Настройки"
 
-' ============================================================================
-' РЎРњР•Р©Р•РќРРЇ РљРћР›РћРќРћРљ РџРћ РљРћРњРџРђРќРРЇРњ
-' ============================================================================
+' --- Смещения колонок по компаниям ---
 Public Const SHIFT_NTMK As Long = 0
 Public Const SHIFT_NKMK As Long = 12
 Public Const SHIFT_ZCMK As Long = 6
 
-' ============================================================================
-' РўР•РҐРќРР§Р•РЎРљРР• РљРћРќРЎРўРђРќРўР«
-' ============================================================================
+' --- Технические константы ---
 Public Const FLD_RECEIVERS_ID_LENGTH As Long = 7
 Public Const DEBUG_CUSTOMERS_LIMIT As Long = 1000
-Public Const FILTER_VALUE_YES As String = "РґР°"
-Public Const FILTER_VALUE_YES_UPPER As String = "Р”Рђ"
+Public Const FILTER_VALUE_YES As String = "да"
+Public Const FILTER_VALUE_YES_UPPER As String = "ДА"
 
-' ============================================================================
-' РљРћРќРЎРўРђРќРўР« Р”Р›РЇ CreateOrders
-' ============================================================================
-Public Const CO_SHEET_COMMON_DATA As String = "РЁР°Р±Р»РѕРЅС‹"
-Public Const CO_SHEET_CUSTOMER_DATA As String = "Р”Р°РЅРЅС‹Рµ Р·Р°РєР°Р·С‡РёРєР°"
-Public Const CO_SHEET_RECIPIENTS As String = "РЎРїСЂ(Р“СЂРџРѕР»СѓС‡Р°С‚РµР»Рё)"
-Public Const CO_SHEET_ITEMS As String = "РџРѕР·РёС†РёРё Р·Р°СЏРІРєРё"
-Public Const CO_SHEET_SENDERS As String = "РћС‚РїСЂР°РІРёС‚РµР»РёРћРҐ"
-Public Const CO_MAIN_WORKBOOK As String = "РњР°СЃС‚РµСЂ С€Р°Р±Р»РѕРЅ РўРљ-2_new v 201.xlsb"
-Public Const CO_DATA_START_ROW As Long = 7
-Public Const CO_CUSTOMER_START_ROW As Long = 2
-Public Const CO_RECIPIENT_START_ROW As Long = 3
-Public Const CO_SEARCH_COLUMN_CUSTOMER As String = "U:U"
-Public Const CO_SEARCH_COLUMN_SENDER As String = "B:B"
-
-' ============================================================================
-' РЁРђР‘Р›РћРќР« Р¤РР›Р¬РўР РћР’
-' ============================================================================
-Public Const TEMPLATE_FILTER_OH As String = "*РЁР°Р±Р»РѕРЅ*РћРҐ*"
-
-' ============================================================================
-' РџР•Р Р•Р§РРЎР›Р•РќРРЇ
-' ============================================================================
-
-' Р¦РІРµС‚Р° СЃС‚Р°С‚СѓСЃР° РѕР±СЂР°Р±РѕС‚РєРё
+' --- Перечисление цветов статуса ---
 Public Enum StatusColor
     StatusDefault = 1
     StatusProcessing = 2
     StatusComplete = 3
-    StatusError = 4
 End Enum
 
-' РљРѕР»РѕРЅРєРё С„РёР»СЊС‚СЂР° РїСЂРѕРґСѓРєС‚РѕРІ
+' --- Перечисление колонок фильтра продуктов ---
 Public Enum ProductFilterColumn
     FilterRF = 9
     FilterSNG = 10
@@ -97,12 +59,4 @@ Public Enum ProductFilterColumn
     FilterProm = 12
     FilterTransport = 13
     FilterMetiz = 14
-End Enum
-
-' РЈСЂРѕРІРЅРё Р»РѕРіРёСЂРѕРІР°РЅРёСЏ
-Public Enum LogLevel
-    LogDebug = 0
-    LogInfo = 1
-    LogWarning = 2
-    LogError = 3
 End Enum

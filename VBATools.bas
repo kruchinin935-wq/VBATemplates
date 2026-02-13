@@ -15,7 +15,7 @@ Sub ExportAllModules()
     Dim exportPath As String
     ' Определяем путь экспорта
     If Len(exportPath) = 0 Then
-        exportPath = ThisWorkbook.path & "\VBA_Export\"
+        exportPath = ThisWorkbook.path & "\VBA_Export\"  'ThisWorkbook.path &
     End If
     
     ' Создаём папку если не существует
